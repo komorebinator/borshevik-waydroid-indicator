@@ -325,7 +325,23 @@ cmd_android() {
                 echo "installing Android: some 1.4 GB to download"
                 PKEXEC_UID=$uid "$control" install >/var/tmp/android-install.log 2>&1 \
                     || { tail -n 20 /var/tmp/android-install.log >&2; exit 1; }
-                echo installed ;;
+                # the machine'"'"'s virtio GPU has no 3D, on which Android never boots with
+                # hardware rendering: software rendering, as Borshevik'"'"'s android scenario sets it
+                python3 -c "
+import configparser
+path = \"/var/lib/waydroid/waydroid.cfg\"
+cfg = configparser.ConfigParser()
+cfg.optionxform = str
+cfg.read(path)
+if not cfg.has_section(\"properties\"):
+    cfg.add_section(\"properties\")
+cfg[\"properties\"][\"ro.hardware.gralloc\"] = \"default\"
+cfg[\"properties\"][\"ro.hardware.egl\"] = \"swiftshader\"
+with open(path, \"w\") as f:
+    cfg.write(f)"
+                "$control" configure >>/var/tmp/android-install.log 2>&1 \
+                    || { tail -n 20 /var/tmp/android-install.log >&2; exit 1; }
+                echo "installed, rendering in software" ;;
             remove)
                 PKEXEC_UID=$uid "$control" remove >/var/tmp/android-remove.log 2>&1 \
                     || { tail -n 20 /var/tmp/android-remove.log >&2; exit 1; }
