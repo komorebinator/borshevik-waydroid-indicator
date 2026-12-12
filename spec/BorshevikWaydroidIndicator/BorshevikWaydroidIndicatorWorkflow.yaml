@@ -1,0 +1,83 @@
+description: "How work is done on Borshevik Waydroid Indicator, one of Borshevik's own GNOME Shell extensions, in a repository of its own. There is one branch, `main`, and the maintainer works on it directly — no pull requests and no pipelines of the extension's own. A change is tried before it is committed, twice: by the agent in a test machine running the current Borshevik image with the working tree in place of the image's copy (try_in_vm), then on the author's machine, where the extension is installed per user as a link into the repository's working tree, so a fresh GNOME Shell session runs exactly what is on disk. Only then is it committed and pushed. The fact that shapes the rest is that a push to `main` is a delivery: Borshevik's list of extensions clones this repository's `main` (list.json names the branch) at every build of Borshevik's final layer, standard and NVIDIA,, so whatever `main` carries at that moment goes into the next Borshevik `:latest`, with no tag or release in between. Testing therefore happens before the push, not after it — Borshevik's own `experimental` builds read the extension's `main` too, so there is no way to try a change inside a built image without having already delivered it. From `:latest` on, the change travels with Borshevik and reaches users the way Borshevik's own workflow moves any change. There are no versions and no release notes: the extension is not published on extensions.gnome.org, and nothing reads metadata.json's `version`."
+tracker:
+  type: "@GitHub"
+extends: "@DuckWorkflow"
+main_branch: main
+guidelines:
+  - "Never push to find out whether something works. `main` is read by every Borshevik build, `experimental` ones included, so a push is the moment the change reaches `:latest` and everyone following it; the only places to try a change without delivering it are a test machine and a local session."
+  - "Nothing reaches the author's session before it has worked in the test machine: the extension is linked into the author's machine (@BorshevikWaydroidIndicatorExtension#recipes#run) only at `tried_in_vm`, so a login of theirs is never spent on an extension that fails to load or throws (the author's decision, 2026-10-12)."
+  - "Borshevik installs the extension by copying its directory as it stands on `main` — nothing is built. The compiled translations under `locale/` are therefore what the image ships: a change to a `po/*.po` is not finished until its `.mo` is regenerated with msgfmt and committed alongside it, or the image keeps the old strings. A string added to or changed in the sources goes into the `.pot` and every `.po` in the same change."
+  - "`shell-version` in metadata.json must name the GNOME version the current Borshevik image ships. list.json does not set `forceGnomeVersion` for Borshevik's own extensions, so when Borshevik moves to a new GNOME release the extension silently stops loading in the image until its metadata is updated and pushed — check this whenever Borshevik's base changes GNOME version, not only when the extension itself changes."
+branches:
+  - id: main
+    description: "The only branch, and what ships. The maintainer commits and pushes to it directly. Borshevik's final-layer build clones it at whatever commit it holds when the build runs — including builds of Borshevik's own `experimental` — so nothing reaches it that has not already been tried in a test machine and a local session."
+channels:
+  - id: borshevik-image
+    from: main
+    description: "The only way the extension reaches anyone: installed system-wide into Borshevik images at build time. Not a channel the extension controls — it is Borshevik's `:latest` (testers; every build lands there) and then `:stable` (users; moved there by hand), as Borshevik's own workflow declares them. The extension only feeds it, by what `main` carries when a Borshevik build runs."
+steps:
+  - id: requested
+    description: A change is wanted — a bug seen in daily use, or a request in the conversation. It is clarified, then written into the terms.
+    when: a request exists that the project's terms do not yet reflect
+  - id: specified
+    description: The change is in the spec, which is consistent, but the sources do not implement it yet.
+    when: the change is present in the terms, verify_project is clean, and the sources do not yet implement it
+    operation: "@Software#recipes#build"
+  - id: implemented
+    description: "The working tree carries the change and the spec validates, but nobody has seen it run. Before the author spends a login on it, the agent tries it in a test machine (try_in_vm), which shows whether the change does what was asked and catches what breaks — an extension that fails to load, errors in the journal — without the author. A test machine has no real GPU, not the author's applications and not their setup, so it does not replace the author's try; it makes sure that what the author tries already works. A failure sends the change back to `requested`."
+    when: the working tree carries the change, @DuckspecProject#recipes#validate passes, and the change has not been tried in a test machine since it was last edited
+    operation: "@BorshevikWaydroidIndicatorWorkflow#recipes#try_in_vm"
+  - id: tried_in_vm
+    description: The change worked in a test machine as intended, but no session of the author's has run it yet — the session in use loaded the extension before the change was made, or never loaded it. The extension's own run recipe links the working tree in and asks the author to log in again.
+    when: the change was tried in a test machine since it was last edited and worked there, and the author's running gnome-shell process started before the change was last edited
+    operation: "@Software#recipes#run"
+  - id: testing_locally
+    description: "A fresh session runs the change from the working tree, and the author uses it to see that it works — the behaviour that was asked for, and nothing around it broken. Only the author can say it does; nothing here checks it. Errors the extension throws land in the user journal, which is worth reading before calling it done."
+    when: the running gnome-shell process started after the change was last edited, and the author has not yet confirmed it works
+    operation: "@Git#recipes#commit"
+  - id: committed
+    description: The change is recorded locally and has reached no one. Pushing it is delivering it to the next Borshevik build.
+    when: local commits carry the change and are not on the remote
+    operation: "@Git#recipes#push(branch=main)"
+  - id: on_main
+    description: "The change is on main and waits for a Borshevik build to pick it up. Nothing in the extension's repository starts one: Borshevik's daily schedule does, or a build started by hand in the Borshevik repository — from its `main` or its `experimental`, both of which clone the extension's `main`. Only the final layer needs rebuilding (Borshevik's build-borshevik workflow)."
+    when: main carries the change and no Borshevik image on `:latest` was built after it was pushed
+  - id: on_latest
+    description: "A Borshevik image carrying the change is on `:latest`, where testers get it. It reaches users when that build, or a later one, is promoted to `:stable` — a step of Borshevik's own workflow, performed in the Borshevik repository, not here."
+    when: a Borshevik image on `:latest` was built after the change was pushed, and `:stable` resolves to an image built before it
+  - id: on_stable
+    description: The change reaches users through Borshevik's `:stable`.
+    when: "`:stable` resolves to a Borshevik image built after the change was pushed"
+components:
+  - id: test-vm
+    type: "@Script"
+    src:
+      - tests/vm.sh
+      - tests/vm/unsafe-mode@borshevik-test/extension.js
+      - tests/vm/unsafe-mode@borshevik-test/metadata.json
+    description: "The test machine try_in_vm uses, and everything needed to work it, in this repository: a clone of it alone is enough to try a change. The machine shared by all of Borshevik's own extensions, in ${XDG_CACHE_HOME:-~/.cache}/borshevik-extensions-vm — each repository keeps its own copy of this script, which works it the same way (the same directory, user `tester` and unsafe-mode helper) and adds the commands its own extension needs — so it is made once, and Android, once installed there, stays. One try at a time: `start` refuses while the machine runs, which is how a try from another repository shows itself. A working-tree copy another repository deployed stays in tester's extensions, overriding the image's copy of that extension. The image is Borshevik's `:latest` by default — the system the extension ships in, with Borshevik's Android control and launch wrapper — and any other bootc image with GNOME can be given instead. The machine reaches the internet through qemu's user-mode network, which installing Android needs. Runs on the host, not in a sandbox; needs ssh, skopeo, python3, podman through run0 (for `setup` only) and the GNOME Boxes flatpak, whose qemu and UEFI firmware run the machine — KVM, q35, host CPU, 4 cores, 6 GiB, virtio disk and GPU, no window; on its virtio GPU Borshevik switches Android to software rendering. tests/vm/unsafe-mode@borshevik-test is a test-only extension installed for tester whose enable() sets `global.context.unsafe_mode = true`, so org.gnome.Shell.Eval answers and the shell's state — the indicator's icon and menu — can be read."
+    functions:
+      - id: setup
+        description: "`vm.sh setup [image]` — makes the machine's disk from <image> with bootc-image-builder, run through podman as root (run0 asks for the password once), with root's SSH key and a 40 GiB root; refuses if the machine exists, to be made again only after its directory is deleted."
+      - id: start
+        description: "`vm.sh start [image]` — boots the machine in a session of its own, so it outlives the command, and waits for SSH and the end of boot. Brings it to <image>'s current build when the booted digest differs, and reboots into it. Prepares the user `tester`, logged in by GDM itself: created if missing, its screen never blanking or locking, Borshevik's App Manager first run marked done so it does not open over the desktop, and the unsafe-mode helper installed and enabled. Then leaves the overview the session starts in."
+      - id: deploy
+        description: "`vm.sh deploy` — installs the working tree's borshevik-waydroid-indicator@komorebinator/ for tester in place of the image's copy — a user's copy overrides the system one — enables it, switching user extensions back on too, and restarts tester's session, since GNOME Shell on Wayland cannot reload an extension. Then leaves the overview."
+      - id: android
+        description: "`vm.sh android install|start|launch|stop|sleep|wake|restart|remove` — brings Android about in the machine, as tester or as Borshevik does it: `install` and `remove` run Borshevik's control as root for tester (PKEXEC_UID), installing once — the image is some 1.4 GB, and an install stays in the shared machine; `start` starts tester's session in the background (`waydroid session start`), `launch` opens Android's Settings the way the app grid does (`waydroid app launch`, through Borshevik's launch wrapper when the image has it) — both in tester's user manager, as the apps GNOME launches run; `stop` stops the session; `sleep` and `wake` freeze and thaw the container as Waydroid does when Android sleeps and wakes; `restart` makes the call Borshevik's crash watchdog makes from inside Android, which has Waydroid stop and start the container under the same session."
+      - id: indicator
+        description: "`vm.sh indicator` — the indicator as the shell holds it: whether its button is in the panel and where, which icon and badge it shows, whether its spinner is mapped, and its menu's items with their labels and sensitivity."
+      - id: ssh
+        description: "`vm.sh ssh [command]` — a root shell in the machine, or a command run there as root."
+      - id: eval
+        description: "`vm.sh eval <js|file>` — evaluates JavaScript in tester's GNOME Shell through org.gnome.Shell.Eval and prints the result; exits 1 when the evaluation failed."
+      - id: key
+        description: "`vm.sh key <keys>...` — sends keys to the machine through QMP, e.g. `esc` or `super+a`."
+      - id: shot
+        description: "`vm.sh shot [file]` — a screenshot through QMP `screendump`, written as PNG, by default screen.png in the machine's directory; prints where."
+      - id: stop
+        description: "`vm.sh stop` — powers the machine off from inside, so its disk is left consistent, falling back to QMP quit if it has not stopped within two minutes."
+recipes:
+  - id: try_in_vm
+    description: "Tries the working tree in the test machine (test-vm), by hand: the agent sets up the cases the change is about, acts them out and looks at what the extension did. There are no scripted tests; what to look at is what the change was asked to do, and the scenarios of @BorshevikWaydroidIndicatorExtension#behaviour it touches."
+    instructions: " - \"If ${XDG_CACHE_HOME:-~/.cache}/borshevik-extensions-vm has no disk.qcow2, make the machine with `tests/vm.sh setup` — it asks the author for their password once and takes a while, so say so first. Then `tests/vm.sh start`, which brings it to the current Borshevik `:latest` and logs tester in. If it refuses because the machine is running, a try from another extension's repository may be in progress: ask the author before using it, and never stop it from here.\" - \"Install Android once if the machine does not have it (`vm.sh android install`; a long download, so say so first).\" - \"`tests/vm.sh deploy` to run the working tree, then `vm.sh indicator`: no button while Android is not running, and no errors from the extension in tester's journal (`vm.sh ssh journalctl -b _UID=<tester's uid>`).\" - \"Act out the scenarios of @BorshevikWaydroidIndicatorExtension#behaviour the change touches with `vm.sh android`, reading the indicator with `vm.sh indicator` at each step — while Android starts, once it has booted, asleep, stopping — and looking at it with `vm.sh shot`: the icon's look can only be judged on a screenshot. A container restart is brought about by restarting the container from inside Android, as Borshevik's crash watchdog does; an operation by running control by hand (`vm.sh ssh /usr/libexec/borshevik/borshevik-waydroid configure`, Android stopped).\" - \"Stop the machine when the trying is done, `tests/vm.sh stop`; it is not left running between tries.\" - \"Report each case and what was seen, with a screenshot where it helps. All as intended moves the change to `tried_in_vm`; anything else is a defect to fix first.\""

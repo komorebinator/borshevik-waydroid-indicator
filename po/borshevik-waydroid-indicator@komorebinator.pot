@@ -1,0 +1,55 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the borshevik-waydroid-indicator package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: borshevik-waydroid-indicator\n"
+"Report-Msgid-Bugs-To: https://github.com/komorebinator/borshevik-waydroid-"
+"indicator/issues\n"
+"POT-Creation-Date: 2026-12-12\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Android is running"
+msgstr ""
+
+msgid "Android is asleep"
+msgstr ""
+
+msgid "Android is starting"
+msgstr ""
+
+msgid "Android is stopping"
+msgstr ""
+
+msgid "Android is being installed"
+msgstr ""
+
+msgid "Android is being updated"
+msgstr ""
+
+msgid "Android is being configured"
+msgstr ""
+
+msgid "Android is being removed"
+msgstr ""
+
+msgid "Android"
+msgstr ""
+
+msgid "Open Android"
+msgstr ""
+
+msgid "Android apps"
+msgstr ""
+
+msgid "Stop Android"
+msgstr ""

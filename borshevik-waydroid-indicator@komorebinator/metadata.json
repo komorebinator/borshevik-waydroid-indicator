@@ -1,0 +1,9 @@
+{
+  "uuid": "borshevik-waydroid-indicator@komorebinator",
+  "name": "Borshevik Android Indicator",
+  "description": "Shows Android (Waydroid) in the top bar while it runs: a spinner while it starts, stops or is being installed or updated, and a menu to open or stop it.",
+  "shell-version": ["50", "51"],
+  "url": "https://github.com/komorebinator/borshevik-waydroid-indicator",
+  "gettext-domain": "borshevik-waydroid-indicator@komorebinator",
+  "version": 1
+}
