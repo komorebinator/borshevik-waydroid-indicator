@@ -21,9 +21,6 @@ msgstr ""
 msgid "Android is running"
 msgstr ""
 
-msgid "Android is asleep"
-msgstr ""
-
 msgid "Android is starting"
 msgstr ""
 

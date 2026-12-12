@@ -3,10 +3,7 @@ description: "GNOME Shell extension for Borshevik Linux — shows Android (Waydr
 extends: "@DuckspecProject"
 terms_folder: BorshevikWaydroidIndicator/
 repository: https://github.com/komorebinator/borshevik-waydroid-indicator
-goals:
-  - "Make a running Android visible — above all a sleeping one, which keeps its memory with no window open and no other sign that it is there — and let it be stopped from where it shows"
-  - "Show that something is happening while Android starts: Borshevik starts it out of sight (@WaydroidApp#components#launch), so without this a click on an Android app shows nothing for the seconds Android takes to boot"
-  - "Stay out of the way — no icon while Android is not running, no notifications, no error states"
+goals: " - \"Make a running Android visible, and let it be stopped from where it shows; an Android asleep, which Waydroid wakes by itself when an app is opened, takes no place in the bar\" - \"Show that something is happening while Android starts: Borshevik starts it out of sight (@WaydroidApp#components#launch), so without this a click on an Android app shows nothing for the seconds Android takes to boot\" - \"Stay out of the way — no icon while Android is not running, no notifications, no error states\""
 uses:
   - https://github.com/komorebinator/duckspec
   - https://github.com/komorebinator/borshevik

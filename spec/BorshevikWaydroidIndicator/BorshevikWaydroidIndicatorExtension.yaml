@@ -1,13 +1,13 @@
-description: "GNOME Shell extension entry point. An ES module whose default export is a subclass of the Shell Extension base class. On enable() it follows what Android is doing for the user whose session it runs in (state) and shows it as a panel button among the tray icons — the area AppIndicator gives applications' icons, Android being something the user runs rather than a part of the system — while Android is running, sleeping or busy, and removes the button otherwise. The button's icon is Waydroid's logo drawn as a symbolic icon (icons), with a spinner in the centre of its head while Android is busy; running and sleeping look the same (decisions#no-sleeping-icon). Its menu says the state in words on its first line and offers Open Android, Android apps and Stop Android. Everything is followed by signal — the session's name on the bus, file monitors on the busy file and the container's cgroup — except whether Android has booted, which is asked once a second while it starts (decisions#boot-by-property): nothing is polled while nothing changes."
+description: "GNOME Shell extension entry point. An ES module whose default export is a subclass of the Shell Extension base class. On enable() it follows what Android is doing for the user whose session it runs in (state) and shows it as a panel button among the tray icons — the area AppIndicator gives applications' icons, Android being something the user runs rather than a part of the system — while Android is running or busy, and removes the button otherwise — also while Android sleeps (decisions#sleep-hides). The button's icon is Waydroid's logo drawn as a symbolic icon (icons), with a spinner in the centre of its head while Android is busy. Its menu says the state in words on its first line and offers Open Android, Android apps and Stop Android. Everything is followed by signal — the session's name on the session bus, systemd's signals on the system bus for an operation of Borshevik's control (decisions#operation-by-systemd), file monitors on the container's cgroup — except whether Android has booted, which is asked once a second while it starts (decisions#boot-by-property): nothing is polled while nothing changes."
 extends: "@Extension"
 target: "@GnomeShell"
 platform: GJS (GNOME Shell 50) — Gio, GLib, St, Clutter, Main, PanelMenu, PopupMenu
 src: borshevik-waydroid-indicator@komorebinator/extension.js
 fields:
   - id: state
-    type: "'hidden' | 'running' | 'sleeping' | 'busy'"
+    type: "'hidden' | 'running' | 'busy'"
     default: "'hidden'"
-    description: "What the button shows, worked out from what Borshevik and Waydroid say, never guessed from time. `busy`: an operation of Borshevik's control is changing Android (@WaydroidApp#components#control#fields#busy names install, upgrade, configure or remove, and its process is alive) — whether or not Android runs — or this user's Waydroid session is there and Android has not booted (booted is false: starting, and starting again after the container restarted), or Android is being stopped from the menu (stopping) and the session is still there. `sleeping`: the session is there, Android booted, and Waydroid froze the container while Android sleeps. `running`: the session is there, Android booted and not frozen. `hidden`: none of these — no operation and no session of this user's: Android not installed, not running, or failed to start; a failure is not shown (decisions#no-error-state). The session is this user's id.waydro.Session on the session bus, so another user's Android does not show here; the container is the one Waydroid runs for whichever user has the session, seen through its cgroup (decisions#container-by-cgroup)."
+    description: "What the button shows, worked out from what Borshevik and Waydroid say, never guessed from time. `busy`: an operation of Borshevik's control is changing Android (@WaydroidApp#components#control#fields#busy, the scope systemd keeps while one runs, is active, and its description names install, upgrade, configure or remove) — whether or not Android runs — or this user's Waydroid session is there and Android has not booted (booted is false: starting, and starting again after the container restarted), or Android is being stopped from the menu (stopping) and the session is still there. `running`: the session is there, Android booted and not frozen. `hidden`: none of these — no operation and no session of this user's: Android not installed, not running, or failed to start; a failure is not shown (decisions#no-error-state) — or Android asleep, the session there and the container frozen by Waydroid (decisions#sleep-hides). The session is this user's id.waydro.Session on the session bus, so another user's Android does not show here; the container is the one Waydroid runs for whichever user has the session, seen through its cgroup (decisions#container-by-cgroup)."
   - id: booted
     type: boolean
     default: false
@@ -22,7 +22,7 @@ components:
     src:
       - borshevik-waydroid-indicator@komorebinator/icons/borshevik-waydroid-symbolic.svg
       - borshevik-waydroid-indicator@komorebinator/icons/borshevik-waydroid-badge-symbolic.svg
-    description: "Waydroid's logo as a symbolic icon of GNOME's top bar, one colour, recoloured with the panel like every status icon: a round head with two antennae, its upper dome parted from its lower half by a thin curved gap, and a W cut out of the lower half (decisions#icon-form). Two files, cut-outs real holes in the shape, not drawn in the panel's colour, since the panel can be tinted (Borshevik's glass extension): the icon whole, for running and sleeping (decisions#no-sleeping-icon); and for busy, the icon with a round notch cut out of the centre of the head, leaving a rim of the head and the antennae, the extension putting a spinner in the notch (decisions#busy-spinner)."
+    description: "Waydroid's logo as a symbolic icon of GNOME's top bar, one colour, recoloured with the panel like every status icon: a round head with two antennae, its upper dome parted from its lower half by a thin curved gap, and a W cut out of the lower half (decisions#icon-form). Two files, cut-outs real holes in the shape, not drawn in the panel's colour, since the panel can be tinted (Borshevik's glass extension): the icon whole, for running; and for busy, the icon with a round notch cut out of the centre of the head, leaving a rim of the head and the antennae, the extension putting a spinner in the notch (decisions#busy-spinner)."
 recipes:
   - id: run
     description: "Makes the next GNOME Shell session on this machine run the extension straight from the working tree, so a change can be tried before it is committed. The extension is installed per user as a symlink into the repository; a copy under the same UUID in ~/.local/share takes precedence over one the Borshevik image installs in /usr/share/gnome-shell/extensions, so the session runs the working tree, not the image's copy of `main`."
@@ -34,7 +34,7 @@ recipes:
       - "Once they are back, look for errors the extension threw since login in `journalctl -b /usr/bin/gnome-shell`, and report them before the author starts testing."
 behaviour:
   - id: shown-while-there
-    description: The icon is in the top bar exactly while Android is running, sleeping or busy for this user, and appears and goes as those change, without a relogin or any polling.
+    description: The icon is in the top bar exactly while Android is running or busy for this user, not asleep, and appears and goes as those change, without a relogin or any polling.
     scenarios:
       - id: not-installed
         given: Android not installed
@@ -53,7 +53,7 @@ behaviour:
         when: its session ends before Android has booted
         then: the icon goes, and nothing says why
   - id: busy-spins
-    description: "While Android is busy — starting, starting again after a crash, stopping from the menu, or being installed, updated, configured or removed by Borshevik — the icon carries a small spinner at its lower right corner, and the menu says which in words."
+    description: While Android is busy — starting, starting again after a crash, stopping from the menu, or being installed, updated, configured or removed by Borshevik — the icon carries a spinner in the centre of its head (decisions#busy-spinner), and the menu says which in words.
     scenarios:
       - id: crash-restart
         given: Android running
@@ -63,13 +63,21 @@ behaviour:
         given: Android installed, running or not
         when: Borshevik's control installs, updates, configures or removes it
         then: the icon shows with its spinner for as long as the operation runs, and the menu names it
-  - id: sleep-shows
-    description: While Waydroid has frozen the container because Android sleeps, the icon stays as it is while Android runs — a sleeping Android, which still holds its memory, is shown like a running one — and the menu's first line says that Android is asleep (decisions#no-sleeping-icon).
+      - id: operation-killed
+        given: an operation of Borshevik's control running, the spinner showing
+        when: the operation is killed with SIGKILL
+        then: the spinner goes at once, and the icon shows what Android does without it
+  - id: sleep-hides
+    description: While Waydroid has frozen the container because Android sleeps, the icon is not in the top bar, as when Android does not run; it comes back as it was once Android wakes (decisions#sleep-hides).
     scenarios:
       - id: falls-asleep
         given: Android running with no app open
         when: Android goes to sleep and Waydroid freezes the container
-        then: the icon stays as it was and the menu says Android is asleep, until it wakes
+        then: the icon goes
+      - id: wakes
+        given: Android asleep
+        when: an Android app is opened and Waydroid thaws the container
+        then: "the icon comes back as for a running Android, without a spinner: Android has booted already"
   - id: menu-acts
     description: The menu's first line says what Android is doing, in words and not clickable. Open Android opens Android's full interface (`waydroid show-full-ui`), Android apps its own list of apps (`waydroid app intent android.settings.MANAGE_APPLICATIONS_SETTINGS`), and Stop Android stops this user's session (`waydroid session stop`) — the same commands as Borshevik's Android entries (@WaydroidApp#components#launcher), run as the user, needing no password. While Android is being installed, updated, configured or removed, and while it stops from the menu, the three are insensitive.
     scenarios:
@@ -78,7 +86,7 @@ behaviour:
         when: Stop Android is chosen
         then: the spinner shows while Android stops, and the icon goes when it has
       - id: open
-        given: Android running or sleeping
+        given: Android running
         when: Open Android or Android apps is chosen
         then: Android's interface, or its list of apps, opens in a window
 decisions:
@@ -104,14 +112,13 @@ decisions:
       - The head kept as a thicker ring round a smaller spinner
     by: author
     date: 2026-12-12
-  - id: no-sleeping-icon
-    description: "A sleeping Android has no icon of its own: it shows the same icon as a running one, which already makes it visible — the icon is there, and Stop Android a click away — and the menu's first line says it is asleep. No form of a sleeping icon drawn at 16 px read well enough to be worth a third state on the panel."
+  - id: sleep-hides
+    description: "A sleeping Android shows nothing in the top bar: frozen, it does nothing the user waits on or would stop, and Waydroid thaws it by itself when an app is opened. The bar keeps the icon for an Android at work — running, starting, stopping, being changed."
     rejected:
-      - "The whole icon at half brightness: on a light panel it read as inactive or broken"
-      - "A crescent moon in a notch at the icon's lower right corner: barely legible at 16 px"
-      - A crescent moon in a notch at the centre of the head, like the busy spinner, at several sizes and thicknesses
+      - "The same icon as a running Android, the menu's first line saying it is asleep: an icon in the bar for an Android doing nothing"
+      - "An icon of its own for a sleeping Android — the whole icon at half brightness, which read as inactive or broken on a light panel; a crescent moon in a notch at the lower right corner or at the centre of the head, at several sizes and thicknesses: none read well enough at 16 px"
     by: author
-    date: 2026-12-12
+    date: 2026-12-13
   - id: no-error-state
     description: "A failure is not shown: Android that failed to start or stopped on its own is simply not running, and the icon goes. Handling Android's errors is not the indicator's task; a start that never ends shows as a spinner that never stops, which says enough."
     by: author
@@ -130,6 +137,13 @@ decisions:
       - "Asking `waydroid status`, or the container service's GetSession, at intervals: polling all the while Android runs"
     by: agent
     date: 2026-12-12
+  - id: operation-by-systemd
+    description: "An operation of Borshevik's control is learnt from systemd, which runs each in a scope of one name (@WaydroidApp#components#control#fields#busy) and sees it end however it ends: Manager.Subscribe on the system bus, UnitNew and UnitRemoved for that name and the unit's PropertiesChanged, an operation running while the unit is active, activating or deactivating, which one from its description; Manager.GetUnit once at enable() for one already running. Nothing is read from a file, no pid is checked, nothing is polled."
+    rejected:
+      - "Watching Borshevik's busy file, `<operation> <pid>`, by file monitor and checking the pid in /proc: an operation killed with SIGKILL left its record, and GLib's file monitor does not report the close the kill causes, so the spinner stayed until something else happened"
+      - "Waiting on the pid the busy file names, by a pidfd or `tail --pid`: a workaround in the reader for what the operation failed to report"
+    by: author
+    date: 2026-12-13
   - id: boot-by-property
     description: "That Android has booted is learnt the way Borshevik's launch wrapper learns it (@WaydroidApp#components#launch): `waydroid prop get sys.boot_completed` answering 1. Waydroid announces boot to nothing outside the container, so while the session is there, the container runs unfrozen and booted is false, the property is asked once a second — the one place the indicator polls, and only while Android is starting, when the spinner shows anyway. Each ask is bounded by `timeout 5`, as in the wrapper, so an Android that stops answering cannot leave an ask hanging; the next one starts after it ends."
     rejected:
@@ -139,6 +153,6 @@ decisions:
     date: 2026-12-12
 tests:
   - id: in-vm
-    description: "Acted out in the test machine, with Android installed there, by @BorshevikWaydroidIndicatorWorkflow#recipes#try_in_vm: each scenario of behaviour the machine can bring about — Android started and stopped, a container restart, an operation of control run by hand, Android left to sleep — read from the shell (@BorshevikWaydroidIndicatorWorkflow#components#test-vm#functions#indicator) and looked at on screenshots."
+    description: "Acted out in the test machine, with Android installed there, by @BorshevikWaydroidIndicatorWorkflow#recipes#try_in_vm: each scenario of behaviour the machine can bring about — Android started and stopped, a container restart, an operation of control run by hand, and one killed with SIGKILL, Android left to sleep — read from the shell (@BorshevikWaydroidIndicatorWorkflow#components#test-vm#functions#indicator) and looked at on screenshots."
   - id: tried-by-the-author
     description: "Manual, on the author's own machine, for what the test machine cannot show: the icon among the author's own tray icons on real graphics, dark and light, and the scenarios of behaviour in daily use — an app opened from the grid, Android left to sleep, Stop Android."
