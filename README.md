@@ -2,10 +2,11 @@
 
 GNOME Shell extension for Borshevik Linux — shows Android (Waydroid) in the top bar while it runs. When Android is running, its icon sits among the tray icons at the top right. A spinner in the icon's head means Android is starting or stopping, or Borshevik is installing, updating, configuring or removing it. When Android is not running, or is asleep, there is no icon at all: Android wakes by itself when you open an Android app.
 
-The icon's menu says what Android is doing. It also has three commands:
+The icon's menu says what Android is doing. It also has four commands:
 
-- **Open Android** opens Android's full interface.
-- **Android apps** opens Android's list of installed apps.
+- **Show full desktop** opens Android's full interface.
+- **Installed applications** opens Android's list of installed apps.
+- **Settings** opens Android's settings.
 - **Stop Android** stops Android.
 
 The indicator shows no errors. If Android fails to start, the icon simply goes away.

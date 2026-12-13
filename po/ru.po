@@ -40,11 +40,14 @@ msgstr "Android удаляется"
 msgid "Android"
 msgstr "Android"
 
-msgid "Open Android"
-msgstr "Открыть Android"
+msgid "Show full desktop"
+msgstr "Показать весь рабочий стол"
 
-msgid "Android apps"
-msgstr "Приложения Android"
+msgid "Installed applications"
+msgstr "Установленные приложения"
+
+msgid "Settings"
+msgstr "Настройки"
 
 msgid "Stop Android"
 msgstr "Остановить Android"

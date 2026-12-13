@@ -42,10 +42,13 @@ msgstr ""
 msgid "Android"
 msgstr ""
 
-msgid "Open Android"
+msgid "Show full desktop"
 msgstr ""
 
-msgid "Android apps"
+msgid "Installed applications"
+msgstr ""
+
+msgid "Settings"
 msgstr ""
 
 msgid "Stop Android"

@@ -1,4 +1,4 @@
-description: "GNOME Shell extension entry point. An ES module whose default export is a subclass of the Shell Extension base class. On enable() it follows what Android is doing for the user whose session it runs in (state) and shows it as a panel button among the tray icons — the area AppIndicator gives applications' icons, Android being something the user runs rather than a part of the system — while Android is running or busy, and removes the button otherwise — also while Android sleeps (decisions#sleep-hides). The button's icon is Waydroid's logo drawn as a symbolic icon (icons), with a spinner in the centre of its head while Android is busy. Its menu says the state in words on its first line and offers Open Android, Android apps and Stop Android. Everything is followed by signal — the session's name on the session bus, systemd's signals on the system bus for an operation of Borshevik's control (decisions#operation-by-systemd), file monitors on the container's cgroup — except whether Android has booted, which is asked once a second while it starts (decisions#boot-by-property): nothing is polled while nothing changes."
+description: "GNOME Shell extension entry point. An ES module whose default export is a subclass of the Shell Extension base class. On enable() it follows what Android is doing for the user whose session it runs in (state) and shows it as a panel button among the tray icons — the area AppIndicator gives applications' icons, Android being something the user runs rather than a part of the system — while Android is running or busy, and removes the button otherwise — also while Android sleeps (decisions#sleep-hides). The button's icon is Waydroid's logo drawn as a symbolic icon (icons), with a spinner in the centre of its head while Android is busy. Its menu says the state in words on its first line and offers Show full desktop, Installed applications, Settings and Stop Android. While enabled it also keeps Android's notifications, which Waydroid forwards to GNOME, from showing (behaviour#android-notifications-dropped). Everything is followed by signal — the session's name on the session bus, systemd's signals on the system bus for an operation of Borshevik's control (decisions#operation-by-systemd), file monitors on the container's cgroup — except whether Android has booted, which is asked once a second while it starts (decisions#boot-by-property): nothing is polled while nothing changes."
 extends: "@Extension"
 target: "@GnomeShell"
 platform: GJS (GNOME Shell 50) — Gio, GLib, St, Clutter, Main, PanelMenu, PopupMenu
@@ -79,7 +79,7 @@ behaviour:
         when: an Android app is opened and Waydroid thaws the container
         then: "the icon comes back as for a running Android, without a spinner: Android has booted already"
   - id: menu-acts
-    description: The menu's first line says what Android is doing, in words and not clickable. Open Android opens Android's full interface (`waydroid show-full-ui`), Android apps its own list of apps (`waydroid app intent android.settings.MANAGE_APPLICATIONS_SETTINGS`), and Stop Android stops this user's session (`waydroid session stop`) — the same commands as Borshevik's Android entries (@WaydroidApp#components#launcher), run as the user, needing no password. While Android is being installed, updated, configured or removed, and while it stops from the menu, the three are insensitive.
+    description: The menu's first line says what Android is doing, in words and not clickable. Show full desktop opens Android's full interface (`waydroid show-full-ui`), Installed applications its own list of installed apps (`waydroid app intent android.settings.MANAGE_APPLICATIONS_SETTINGS`), Settings Android's Settings app (`waydroid app launch com.android.settings`), and Stop Android stops this user's session (`waydroid session stop`) — the same commands as Borshevik's Android entries (@WaydroidApp#components#launcher), run as the user, needing no password. While Android is being installed, updated, configured or removed, and while it stops from the menu, the four are insensitive.
     scenarios:
       - id: stop
         given: Android running
@@ -87,8 +87,23 @@ behaviour:
         then: the spinner shows while Android stops, and the icon goes when it has
       - id: open
         given: Android running
-        when: Open Android or Android apps is chosen
-        then: Android's interface, or its list of apps, opens in a window
+        when: Show full desktop, Installed applications or Settings is chosen
+        then: Android's interface, its list of installed apps, or its Settings, opens in a window
+  - id: android-notifications-dropped
+    description: "Android's notifications do not reach GNOME: Waydroid hands every one Android posts — any app's, those of apps with no launcher in GNOME included, as Google's weather — to GNOME's notification server, and while the extension is enabled GNOME Shell drops them unseen, neither as a banner nor in the list (decisions#notifications-dropped-in-shell). Every other notification shows as before. Inside Android, in its full interface, its notifications are as they were."
+    scenarios:
+      - id: android-posts
+        given: Android running
+        when: an Android app posts a notification, whether or not it has a launcher in GNOME
+        then: nothing shows in GNOME
+      - id: others-shown
+        given: the extension enabled
+        when: anything else posts a notification
+        then: it shows as it would without the extension
+      - id: disabled
+        given: the extension disabled
+        when: Android posts a notification
+        then: it shows in GNOME, as Waydroid sends it
 decisions:
   - id: icon-form
     description: "The icon is Waydroid's logo kept whole — dome and lower half parted by a gap, the W cut out — chosen by the author from four symbolic forms drawn at 16 px on dark and light panels (whole with the gap, whole without it, an outline, and the dome over a separate W): https://claude.ai/artifact/9ortEXsp3Vf3Twzi66AKCr."
@@ -117,6 +132,16 @@ decisions:
     rejected:
       - "The same icon as a running Android, the menu's first line saying it is asleep: an icon in the bar for an Android doing nothing"
       - "An icon of its own for a sleeping Android — the whole icon at half brightness, which read as inactive or broken on a light panel; a crescent moon in a notch at the lower right corner or at the centre of the head, at several sizes and thicknesses: none read well enough at 16 px"
+    by: author
+    date: 2026-12-13
+  - id: notifications-dropped-in-shell
+    description: "Since 1.6.0 Waydroid forwards every notification Android posts to the desktop's org.freedesktop.Notifications: a listener inside Android's system_server, registered with the system and so beyond Android's own Do Not Disturb, and a service in Waydroid's session that calls Notify, with nothing in waydroid.cfg or in Android's properties to turn it off (waydroid/waydroid#2277, #2465, open). Each such call carries the hint `desktop-entry: waydroid.<package>`, whether or not Waydroid wrote a launcher by that name. The extension wraps GNOME Shell's handler of Notify — NotifyAsync of the object Main.notificationDaemon._fdoNotificationDaemon, that object alone, through the extension API's InjectionManager, which restores it on disable() — and answers a call with that hint at once with an id from the daemon's own counter, as Shell would, showing nothing; every other call goes to Shell's own handler unchanged. A CloseNotification Waydroid sends later for such an id finds nothing and does nothing, as Shell does for any id it does not hold. Where the object or its method is missing — a GNOME Shell that changed them — the extension logs a warning and goes on without dropping anything, so a Shell it was not tried on loses the filter, not the indicator."
+    rejected:
+      - "Patching Waydroid's session so it does not start its notification service, in a package of Borshevik's own build: a patched Waydroid to carry along every update"
+      - "Turning off each Android app in GNOME's per-app notification settings (org.gnome.desktop.notifications.application): Shell finds an app only by a launcher, and many notifications come from packages Waydroid writes none for, or a hidden one — Google's, Play Services', Android Setup's — which fall to Shell's generic source with no setting of their own"
+      - "Do Not Disturb inside Android: Waydroid's listener receives notifications all the same"
+      - "Revoking POST_NOTIFICATIONS from Android's apps: it silences them inside Android too, and has to follow every app installed"
+      - "GNOME's show-banners off: every application's banners, not Android's alone"
     by: author
     date: 2026-12-13
   - id: no-error-state
@@ -153,6 +178,6 @@ decisions:
     date: 2026-12-12
 tests:
   - id: in-vm
-    description: "Acted out in the test machine, with Android installed there, by @BorshevikWaydroidIndicatorWorkflow#recipes#try_in_vm: each scenario of behaviour the machine can bring about — Android started and stopped, a container restart, an operation of control run by hand, and one killed with SIGKILL, Android left to sleep — read from the shell (@BorshevikWaydroidIndicatorWorkflow#components#test-vm#functions#indicator) and looked at on screenshots."
+    description: "Acted out in the test machine, with Android installed there, by @BorshevikWaydroidIndicatorWorkflow#recipes#try_in_vm: each scenario of behaviour the machine can bring about — Android started and stopped, a container restart, an operation of control run by hand, and one killed with SIGKILL, notifications posted with a `waydroid.` desktop-entry and with another (@BorshevikWaydroidIndicatorWorkflow#components#test-vm#functions#notify) and Android's own while it runs, Android left to sleep — read from the shell (@BorshevikWaydroidIndicatorWorkflow#components#test-vm#functions#indicator) and looked at on screenshots."
   - id: tried-by-the-author
     description: "Manual, on the author's own machine, for what the test machine cannot show: the icon among the author's own tray icons on real graphics, dark and light, and the scenarios of behaviour in daily use — an app opened from the grid, Android left to sleep, Stop Android."

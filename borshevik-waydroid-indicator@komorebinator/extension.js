@@ -8,7 +8,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as Util from 'resource:///org/gnome/shell/misc/util.js';
-import { Extension, gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
+import { Extension, InjectionManager, gettext as _ } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const SESSION_NAME = 'id.waydro.Session'; // this user's Waydroid session, on the session bus
 // The scope systemd keeps while Borshevik's control changes Android, described
@@ -287,9 +287,10 @@ class AndroidIndicator extends PanelMenu.Button {
     this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     // The commands of Borshevik's own Android entries, run as the user.
     this._actions = [
-      this.menu.addAction(_('Open Android'), () => Util.spawn(['waydroid', 'show-full-ui'])),
-      this.menu.addAction(_('Android apps'),
+      this.menu.addAction(_('Show full desktop'), () => Util.spawn(['waydroid', 'show-full-ui'])),
+      this.menu.addAction(_('Installed applications'),
         () => Util.spawn(['waydroid', 'app', 'intent', 'android.settings.MANAGE_APPLICATIONS_SETTINGS', ''])),
+      this.menu.addAction(_('Settings'), () => Util.spawn(['waydroid', 'app', 'launch', 'com.android.settings'])),
       this.menu.addAction(_('Stop Android'), () => {
         onStop();
         Util.spawn(['waydroid', 'session', 'stop']);
@@ -330,8 +331,35 @@ class AndroidIndicator extends PanelMenu.Button {
   }
 });
 
+// Waydroid posts every Android notification with this desktop-entry hint, whether or
+// not it wrote a launcher by that name.
+const ANDROID_ENTRY_PREFIX = 'waydroid.';
+
+// Keeps Android's notifications from showing: wraps GNOME Shell's handler of Notify on
+// its notification daemon alone, answering one from Android with an id from the daemon's
+// own counter and showing nothing; any other goes to Shell's handler unchanged. Returns
+// the InjectionManager that undoes it, or null where Shell has no such handler.
+// See spec: decisions#notifications-dropped-in-shell.
+function dropAndroidNotifications() {
+  const daemon = Main.notificationDaemon?._fdoNotificationDaemon;
+  if (typeof daemon?.NotifyAsync !== 'function') {
+    console.warn('borshevik-waydroid-indicator: GNOME Shell has no notification handler to wrap; Android\'s notifications will show');
+    return null;
+  }
+  const injections = new InjectionManager();
+  injections.overrideMethod(daemon, 'NotifyAsync', (original) => function (params, invocation) {
+    const hint = params[6]?.['desktop-entry'];
+    const entry = hint instanceof GLib.Variant ? hint.deepUnpack() : hint;
+    if (typeof entry === 'string' && entry.startsWith(ANDROID_ENTRY_PREFIX))
+      return invocation.return_value(GLib.Variant.new('(u)', [this._nextNotificationId++]));
+    return original.call(this, params, invocation);
+  });
+  return injections;
+}
+
 export default class WaydroidIndicatorExtension extends Extension {
   enable() {
+    this._notifications = dropAndroidNotifications();
     this._indicator = new AndroidIndicator(this, () => this._watcher.markStopping());
     this._indicator.container.visible = false;
     Main.panel.addToStatusArea(this.uuid, this._indicator, TRAY_POSITION, 'right');
@@ -340,6 +368,8 @@ export default class WaydroidIndicatorExtension extends Extension {
   }
 
   disable() {
+    this._notifications?.clear();
+    this._notifications = null;
     this._watcher.stop();
     this._watcher = null;
     this._indicator.destroy();

@@ -18,6 +18,8 @@ usage: $0 setup [image]     make the machine's disk from a bootc image with GNOM
        $0 eval <js|file>    evaluate JavaScript in tester's GNOME Shell and print the result
        $0 android <what>    install|start|launch|stop|sleep|wake|restart|remove Android
        $0 indicator         the indicator: shown or not, where, its icon, spinner and menu
+       $0 notify <entry> <title>  post a notification with that desktop-entry hint, then
+                             print the titles of the notifications GNOME Shell holds
        $0 key <keys>...     send keys to the machine, e.g. esc or super+a
        $0 shot [file]       save a screenshot (default: screen.png in the machine's directory)
        $0 stop              power it off
@@ -376,6 +378,23 @@ cmd_indicator() {
     })()'
 }
 
+# Posts a notification as Waydroid posts Android's (desktop-entry waydroid.<package>) or
+# as any other application would, then lists the titles Shell holds. See
+# @BorshevikWaydroidIndicatorWorkflow#components#test-vm#functions#notify in spec/.
+cmd_notify() {
+    need_running
+    [[ $# -eq 2 ]] || usage
+    local hints
+    hints="$(python3 -c 'import sys; print("{\"desktop-entry\": <%s>}" % repr(sys.argv[1]))' "$1")"
+    printf '%s\n%s\n' "$hints" "$2" | guest_once "$guest_lib"'
+        read -r hints; read -r title
+        as_user gdbus call --session --dest org.freedesktop.Notifications \
+            --object-path /org/freedesktop/Notifications \
+            --method org.freedesktop.Notifications.Notify \
+            vm-test 0 "" "$title" "posted by vm.sh" "[]" "$hints" 5000' || die "cannot post the notification"
+    shell_eval 'JSON.stringify(Main.messageTray.getSources().flatMap(s => s.notifications.map(n => n.title)))'
+}
+
 send_keys() { # keys..., as QEMU's qcodes joined by +; super is meta_l
     local k r
     for k in "$@"; do
@@ -436,6 +455,7 @@ case "$cmd" in
     eval)    cmd_eval "$@" ;;
     android) cmd_android "$@" ;;
     indicator) cmd_indicator ;;
+    notify)  cmd_notify "$@" ;;
     key)     cmd_key "$@" ;;
     shot)    cmd_shot "$@" ;;
     stop)    cmd_stop ;;

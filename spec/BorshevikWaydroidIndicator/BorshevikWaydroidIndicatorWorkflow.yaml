@@ -67,6 +67,8 @@ components:
         description: "`vm.sh android install|start|launch|stop|sleep|wake|restart|remove` — brings Android about in the machine, as tester or as Borshevik does it: `install` and `remove` run Borshevik's control as root for tester (PKEXEC_UID), installing once — the image is some 1.4 GB, and an install stays in the shared machine; `start` starts tester's session in the background (`waydroid session start`), `launch` opens Android's Settings the way the app grid does (`waydroid app launch`, through Borshevik's launch wrapper when the image has it) — both in tester's user manager, as the apps GNOME launches run; `stop` stops the session; `sleep` and `wake` freeze and thaw the container as Waydroid does when Android sleeps and wakes; `restart` makes the call Borshevik's crash watchdog makes from inside Android, which has Waydroid stop and start the container under the same session."
       - id: indicator
         description: "`vm.sh indicator` — the indicator as the shell holds it: whether its button is in the panel and where, which icon and badge it shows, whether its spinner is mapped, and its menu's items with their labels and sensitivity."
+      - id: notify
+        description: "`vm.sh notify <desktop-entry> <title>` — posts a notification in tester's session through org.freedesktop.Notifications, with that desktop-entry hint, as Waydroid posts Android's (`waydroid.<package>`) or any other application would; then prints the titles of the notifications GNOME Shell holds, so it is read whether this one showed."
       - id: ssh
         description: "`vm.sh ssh [command]` — a root shell in the machine, or a command run there as root."
       - id: eval
