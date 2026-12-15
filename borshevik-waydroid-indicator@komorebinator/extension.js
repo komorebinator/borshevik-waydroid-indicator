@@ -30,6 +30,9 @@ const TRAY_POSITION = 1; // where AppIndicator puts tray icons in the right box
 // Where the spinner goes, in the icon's own 16-unit square: in the notch cut out of the
 // centre of the head.
 const SPINNER = { size: 8.28, right: 3.86, bottom: 2.74 };
+// Logical pixels taken off the panel's padding on each side of the button: the
+// round, thin logo leaves space round it that reads as padding.
+const PADDING_TRIM = 2;
 
 function readText(path) {
   try {
@@ -297,6 +300,15 @@ class AndroidIndicator extends PanelMenu.Button {
         Util.spawn(['waydroid', 'session', 'stop']);
       }),
     ];
+  }
+
+  // PanelMenu.ButtonBox reads its padding from the style here, whoever set it: the
+  // theme, or an extension restyling every panel button.
+  _onStyleChanged(actor) {
+    super._onStyleChanged(actor);
+    const trim = PADDING_TRIM * St.ThemeContext.get_for_stage(global.stage).scale_factor;
+    this._minHPadding = Math.max(0, this._minHPadding - trim);
+    this._natHPadding = Math.max(0, this._natHPadding - trim);
   }
 
   // The spinner is sized and placed in the icon's own units, so it follows the

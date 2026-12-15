@@ -16,6 +16,10 @@ fields:
     type: boolean
     default: false
     description: "That Stop Android was chosen and the session has not ended yet; cleared when it ends. Only the menu's own stop is known: Android stopped from elsewhere shows as running until its session goes."
+  - id: PADDING_TRIM
+    type: number (logical pixels)
+    default: 2
+    description: "How much narrower than the panel's own the button's padding is on each side (decisions#narrower-padding): taken off the -minimum-hpadding and -natural-hpadding the button's style gives it, whatever set them — the theme, or an extension restyling every panel button, as Borshevik's status-area spacing does — scaled with the display, never below zero."
 components:
   - id: icons
     type: "@Graphic"
@@ -134,6 +138,13 @@ decisions:
       - "Hiding the icon while Android sleeps (2026-12-13): a sleeping Android looked gone while it still held its memory, and could only be stopped from a window"
       - "The whole icon at reduced brightness: in GNOME's bar that reads as switched off or unavailable, while a sleeping Android wakes by itself at the first app opened"
       - The crescent moon was turned down on 2026-12-13 as not reading at 16 px; seen in the panel at the author's own display scale beside the running icon, it reads
+    by: author
+    date: 2026-12-15
+  - id: narrower-padding
+    description: "The button's padding is 2 px narrower on each side than the panel's (fields#PADDING_TRIM). With the same padding as its neighbours, measured equal, the logo still looked to stand further apart from them: its head is round and its outline thin, where most status icons fill their square, so the empty space round it reads as padding. The panel's buttons differ in width anyway, so a narrower one does not stand out."
+    rejected:
+      - "A padding of its own in its style, fixed in pixels: it would no longer follow the spacing set for every panel button, by the theme or by Borshevik's status-area spacing extension, which restyles each button's padding inline"
+      - "Drawing the logo larger again: it already fills its square's height"
     by: author
     date: 2026-12-15
   - id: notifications-dropped-in-shell
