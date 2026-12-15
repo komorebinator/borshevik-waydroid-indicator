@@ -19,6 +19,9 @@ msgstr ""
 msgid "Android is running"
 msgstr "Android работает"
 
+msgid "Android is asleep"
+msgstr "Android спит"
+
 msgid "Android is starting"
 msgstr "Android запускается"
 

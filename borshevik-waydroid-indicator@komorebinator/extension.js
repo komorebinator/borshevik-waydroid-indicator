@@ -29,7 +29,7 @@ const BOOT_ASK_INTERVAL = 1; // seconds between asking a starting Android whethe
 const TRAY_POSITION = 1; // where AppIndicator puts tray icons in the right box
 // Where the spinner goes, in the icon's own 16-unit square: in the notch cut out of the
 // centre of the head.
-const SPINNER = { size: 7.6, right: 4.2, bottom: 3.0 };
+const SPINNER = { size: 8.28, right: 3.86, bottom: 2.74 };
 
 function readText(path) {
   try {
@@ -201,8 +201,8 @@ class AndroidWatcher {
       return { state: 'busy', reason: 'stopping' };
     if (!this.container || !this.booted)
       return { state: 'busy', reason: 'starting' };
-    // Asleep, frozen by Waydroid, is not shown. See spec: decisions#sleep-hides.
-    return { state: this.frozen ? 'hidden' : 'running', reason: null };
+    // Asleep, frozen by Waydroid: still shown, marked. See spec: decisions#sleep-shown.
+    return { state: this.frozen ? 'sleeping' : 'running', reason: null };
   }
 
   _emit() {
@@ -254,6 +254,7 @@ class AndroidWatcher {
 
 const STATE_TEXT = {
   running: () => _('Android is running'),
+  sleeping: () => _('Android is asleep'),
   starting: () => _('Android is starting'),
   stopping: () => _('Android is stopping'),
   install: () => _('Android is being installed'),
@@ -318,7 +319,7 @@ class AndroidIndicator extends PanelMenu.Button {
       this._spinner.set_content(null);
       return;
     }
-    const icon = state === 'busy' ? '-badge' : '';
+    const icon = { busy: '-badge', sleeping: '-sleeping' }[state] ?? '';
     this._icon.gicon = Gio.icon_new_for_string(`${this._iconsDir}/borshevik-waydroid${icon}-symbolic.svg`);
     if (state === 'busy' && !this._spinner.content)
       this._spinner.set_content(new St.SpinnerContent());

@@ -1,9 +1,9 @@
 name: Borshevik Waydroid Indicator
-description: "GNOME Shell extension for Borshevik Linux — shows Android (Waydroid) in the top bar while it runs: an icon among the tray icons, with a spinner in its head while Android starts or stops or while Borshevik installs, updates, configures or removes it, the same icon while Android runs or sleeps, and nothing at all while Android is not running. Its menu says in words what Android is doing, and opens Android's interface or its list of apps, or stops Android."
+description: "GNOME Shell extension for Borshevik Linux — shows Android (Waydroid) in the top bar while it runs: an icon among the tray icons, with a spinner in its head while Android starts or stops or while Borshevik installs, updates, configures or removes it, the same icon while Android runs, a crescent moon in its head while it sleeps, and nothing at all while Android is not running. Its menu says in words what Android is doing, and opens Android's interface or its list of apps, or stops Android."
 extends: "@DuckspecProject"
 terms_folder: BorshevikWaydroidIndicator/
 repository: https://github.com/komorebinator/borshevik-waydroid-indicator
-goals: " - \"Make a running Android visible, and let it be stopped from where it shows; an Android asleep, which Waydroid wakes by itself when an app is opened, takes no place in the bar\" - \"Show that something is happening while Android starts: Borshevik starts it out of sight (@WaydroidApp#components#launch), so without this a click on an Android app shows nothing for the seconds Android takes to boot\" - \"Stay out of the way — no icon while Android is not running, no notifications, no error states\""
+goals: " - \"Make a running Android visible, asleep or awake, and let it be stopped from where it shows: a sleeping Android, which Waydroid wakes by itself when an app is opened, still holds its memory\" - \"Show that something is happening while Android starts: Borshevik starts it out of sight (@WaydroidApp#components#launch), so without this a click on an Android app shows nothing for the seconds Android takes to boot\" - \"Stay out of the way — no icon while Android is not running, no notifications, no error states\""
 uses:
   - https://github.com/komorebinator/duckspec
   - https://github.com/komorebinator/borshevik
