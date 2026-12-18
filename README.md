@@ -4,7 +4,7 @@ GNOME Shell extension for Borshevik Linux — shows Android (Waydroid) in the to
 
 The icon's menu says what Android is doing. It also has four commands:
 
-- **Show full desktop** opens Android's full interface.
+- **Show desktop** opens Android's desktop, its full interface.
 - **Installed applications** opens Android's list of installed apps.
 - **Settings** opens Android's settings.
 - **Stop Android** stops Android.

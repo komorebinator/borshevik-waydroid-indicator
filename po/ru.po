@@ -43,8 +43,8 @@ msgstr "Android удаляется"
 msgid "Android"
 msgstr "Android"
 
-msgid "Show full desktop"
-msgstr "Показать весь рабочий стол"
+msgid "Show desktop"
+msgstr "Показать рабочий стол"
 
 msgid "Installed applications"
 msgstr "Установленные приложения"

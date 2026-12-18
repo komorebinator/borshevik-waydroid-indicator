@@ -45,7 +45,7 @@ msgstr ""
 msgid "Android"
 msgstr ""
 
-msgid "Show full desktop"
+msgid "Show desktop"
 msgstr ""
 
 msgid "Installed applications"

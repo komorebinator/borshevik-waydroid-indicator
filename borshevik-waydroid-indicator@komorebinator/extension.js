@@ -291,7 +291,7 @@ class AndroidIndicator extends PanelMenu.Button {
     this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
     // The commands of Borshevik's own Android entries, run as the user.
     this._actions = [
-      this.menu.addAction(_('Show full desktop'), () => Util.spawn(['waydroid', 'show-full-ui'])),
+      this.menu.addAction(_('Show desktop'), () => Util.spawn(['waydroid', 'show-full-ui'])),
       this.menu.addAction(_('Installed applications'),
         () => Util.spawn(['waydroid', 'app', 'intent', 'android.settings.MANAGE_APPLICATIONS_SETTINGS', ''])),
       this.menu.addAction(_('Settings'), () => Util.spawn(['waydroid', 'app', 'launch', 'com.android.settings'])),
